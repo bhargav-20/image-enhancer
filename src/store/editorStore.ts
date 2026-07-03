@@ -6,6 +6,7 @@ import { computeAuto, getScene } from '@/lib/scenes'
 import { Preset } from '@/lib/presets'
 import { ThemeState, applyTheme, loadTheme, saveTheme, DEFAULT_THEME } from '@/lib/theme'
 import { SavedLook, loadLooks, persistLooks, newLookId } from '@/lib/customLooks'
+import { getUrlConfig } from '@/lib/urlConfig'
 
 interface Snapshot {
   adjustments: Adjustments
@@ -46,6 +47,8 @@ interface EditorState {
   loading: boolean
   error: string | null
   theme: ThemeState
+  whitelabel: boolean
+  brand: string
 
   // actions
   initRenderer: (canvas: HTMLCanvasElement) => void
@@ -150,16 +153,27 @@ export const useEditor = create<EditorState>((set, get) => {
     loading: false,
     error: null,
     theme: DEFAULT_THEME,
+    whitelabel: false,
+    brand: 'Lumen',
 
     initRenderer: (canvas) => {
       if (get().renderer) return
-      const theme = loadTheme()
+      // URL overrides let a host app control branding + theme for embedding.
+      const cfg = getUrlConfig()
+      const stored = loadTheme()
+      const theme: ThemeState = {
+        mode: cfg.themeMode ?? stored.mode,
+        accent: cfg.accent ?? stored.accent,
+      }
       applyTheme(theme)
+      const brand = cfg.brand ?? 'Lumen'
+      document.title = cfg.whitelabel && !cfg.brand ? 'Image Editor' : `${brand} — Image Editor`
+      const branding = { whitelabel: cfg.whitelabel, brand }
       try {
         const renderer = new Renderer(canvas)
-        set({ renderer, theme })
+        set({ renderer, theme, ...branding })
       } catch (e) {
-        set({ error: (e as Error).message, theme })
+        set({ error: (e as Error).message, theme, ...branding })
       }
     },
 

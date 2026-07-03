@@ -5,6 +5,8 @@ import { ImportMenu } from './ImportMenu'
 export function TopBar() {
   const hasImage = useEditor((s) => s.hasImage)
   const imageName = useEditor((s) => s.imageName)
+  const whitelabel = useEditor((s) => s.whitelabel)
+  const brand = useEditor((s) => s.brand)
   const undo = useEditor((s) => s.undo)
   const redo = useEditor((s) => s.redo)
   const resetAll = useEditor((s) => s.resetAll)
@@ -35,19 +37,40 @@ export function TopBar() {
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-3 sm:h-14 sm:px-4">
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-cyan-400">
-          <span className="text-sm font-bold text-white">L</span>
-        </div>
-        <div className="leading-tight">
-          <div className="text-sm font-semibold">Lumen</div>
+      {whitelabel ? (
+        // White-label: no logo/name. Keep an element so controls stay right-aligned.
+        <div className="flex items-center">
           {hasImage && (
-            <div className="hidden max-w-[160px] truncate text-[11px] text-muted sm:block">
+            <span className="hidden max-w-[200px] truncate text-[13px] font-medium text-text/90 sm:block">
               {imageName}
-            </div>
+            </span>
           )}
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center gap-2.5">
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+              brand === 'Lumen'
+                ? 'bg-gradient-to-br from-violet-500 to-cyan-400'
+                : 'bg-accent'
+            }`}
+          >
+            <span
+              className={`text-sm font-bold ${brand === 'Lumen' ? 'text-white' : 'text-accent-fg'}`}
+            >
+              {brand.charAt(0).toUpperCase()}
+            </span>
+          </div>
+          <div className="leading-tight">
+            <div className="text-sm font-semibold">{brand}</div>
+            {hasImage && (
+              <div className="hidden max-w-[160px] truncate text-[11px] text-muted sm:block">
+                {imageName}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center gap-1.5">
         {hasImage && (

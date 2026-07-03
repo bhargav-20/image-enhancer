@@ -26,6 +26,26 @@ https://your-host/?image=<url>&scene=interior      # auto-applies a scene on loa
 Accepted param aliases: `image`, `src`, `url`. Optional: `scene` (`auto|nature|beach|interior|portrait|food|night`).
 The image URL must be CORS-accessible for export to work (otherwise it displays but can't be saved).
 
+### White-labelling & theming via URL (for embedding)
+
+Any host app can brand and theme the editor purely through the URL — no build changes:
+
+| Param | Values | Effect |
+|-------|--------|--------|
+| `whitelabel` / `wl` | `1`, `true`, `yes`, or bare `?wl` | Hides the logo and product name entirely |
+| `brand` | any string, e.g. `brand=Acme%20Studio` | Replaces "Lumen" with your name; logo uses your accent |
+| `theme` | `dark` \| `light` | Forces the colour scheme |
+| `accent` | hex: `%23e11d48`, `e11d48`, or `f43` | Forces the accent colour to match your app |
+
+Example:
+
+```
+https://your-host/?whitelabel=1&theme=light&accent=e11d48&image=<url>
+https://your-host/?brand=Acme%20Studio&theme=dark&accent=10b981
+```
+
+URL theme/brand values override the user's saved preferences for that session and aren't persisted, so each embed load reflects exactly what the host passes.
+
 ---
 
 ## Features
