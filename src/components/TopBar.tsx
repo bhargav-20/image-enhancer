@@ -1,6 +1,7 @@
 import { Wand2, Undo2, Redo2, RefreshCw } from 'lucide-react'
 import { useEditor } from '@/store/editorStore'
 import { ImportMenu } from './ImportMenu'
+import { EmbedModal } from './EmbedModal'
 
 export function TopBar() {
   const hasImage = useEditor((s) => s.hasImage)
@@ -94,6 +95,7 @@ export function TopBar() {
             <div className="mx-0.5 h-6 w-px bg-border sm:mx-1" />
           </>
         )}
+        {!whitelabel && <EmbedModal />}
         <ImportMenu />
       </div>
     </header>
