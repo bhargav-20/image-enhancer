@@ -57,6 +57,7 @@ export class Renderer {
   private histFbo: Fbo
   private locs = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>()
   private image: HTMLImageElement | ImageBitmap | null = null
+  private sourceCanvas: HTMLCanvasElement | null = null
   width = 0
   height = 0
 
@@ -147,6 +148,14 @@ export class Renderer {
     return this.srcTex !== null
   }
 
+  /** Current oriented+clamped source pixels — input for AI upscaling. */
+  getSourceImageData(): ImageData | null {
+    if (!this.sourceCanvas) return null
+    const ctx = this.sourceCanvas.getContext('2d')
+    if (!ctx) return null
+    return ctx.getImageData(0, 0, this.sourceCanvas.width, this.sourceCanvas.height)
+  }
+
   /** Bakes rotate/flip into the source texture via a 2D canvas, then uploads. */
   applyGeometry(geometry: Geometry) {
     if (!this.image) return
@@ -176,6 +185,7 @@ export class Renderer {
     ctx.scale(geometry.flipH ? -1 : 1, geometry.flipV ? -1 : 1)
     ctx.drawImage(this.image, -sw / 2, -sh / 2, sw, sh)
     ctx.restore()
+    this.sourceCanvas = c
 
     if (!this.srcTex) this.srcTex = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.srcTex)

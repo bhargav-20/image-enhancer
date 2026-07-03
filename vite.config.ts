@@ -10,4 +10,7 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
+  worker: { format: 'es' },
+  // onnxruntime-web ships its own wasm; let it load as-is instead of pre-bundling.
+  optimizeDeps: { exclude: ['onnxruntime-web'] },
 })

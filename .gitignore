@@ -30,3 +30,6 @@ pnpm-debug.log*
 # tsc composite emit from vite.config.ts
 vite.config.js
 vite.config.d.ts
+
+# fetched AI model (downloaded at build time)
+public/models/

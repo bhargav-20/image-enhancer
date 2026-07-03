@@ -7,6 +7,7 @@ import { Preset } from '@/lib/presets'
 import { ThemeState, applyTheme, loadTheme, saveTheme, DEFAULT_THEME } from '@/lib/theme'
 import { SavedLook, loadLooks, persistLooks, newLookId } from '@/lib/customLooks'
 import { getUrlConfig } from '@/lib/urlConfig'
+import { upscaleImage, cancelUpscale, upscaleModelUrl, capImageData } from '@/lib/upscale'
 
 interface Snapshot {
   adjustments: Adjustments
@@ -14,7 +15,14 @@ interface Snapshot {
   sceneId: string | null
 }
 
-export type Panel = 'adjust' | 'presets' | 'scene' | 'crop' | 'export' | 'theme'
+export type Panel = 'adjust' | 'presets' | 'scene' | 'ai' | 'crop' | 'export' | 'theme'
+
+export interface UpscaleState {
+  status: 'idle' | 'processing' | 'done' | 'error'
+  progress: number
+  error: string | null
+  scale: number
+}
 
 interface EditorState {
   // engine
@@ -49,6 +57,7 @@ interface EditorState {
   theme: ThemeState
   whitelabel: boolean
   brand: string
+  upscale: UpscaleState
 
   // actions
   initRenderer: (canvas: HTMLCanvasElement) => void
@@ -65,6 +74,8 @@ interface EditorState {
   applyLook: (id: string) => void
   deleteLook: (id: string) => void
   regenerateLookThumbs: () => void
+  aiUpscale: (scale: number) => Promise<void>
+  cancelUpscale: () => void
   autoEnhance: () => void
   resetAll: () => void
 
@@ -155,6 +166,7 @@ export const useEditor = create<EditorState>((set, get) => {
     theme: DEFAULT_THEME,
     whitelabel: false,
     brand: 'Lumen',
+    upscale: { status: 'idle', progress: 0, error: null, scale: 2 },
 
     initRenderer: (canvas) => {
       if (get().renderer) return
@@ -283,6 +295,50 @@ export const useEditor = create<EditorState>((set, get) => {
       for (const l of customLooks) lookThumbs[l.id] = renderer.makeLookThumb(l.adj)
       set({ lookThumbs })
       scheduleRender() // restore the current view (makeLookThumb drew to the canvas)
+    },
+
+    aiUpscale: async (scale) => {
+      const { renderer } = get()
+      if (!renderer || !renderer.hasImage()) return
+      const src = renderer.getSourceImageData()
+      if (!src) return
+      set({ upscale: { status: 'processing', progress: 0, error: null, scale } })
+      try {
+        // Keep the result within the 4096px working-texture cap.
+        const input = capImageData(src, Math.floor(4096 / scale))
+        const result = await upscaleImage(input, scale, upscaleModelUrl(), (p) =>
+          set({ upscale: { ...get().upscale, progress: p } }),
+        )
+        const pixels = new Uint8ClampedArray(result.data)
+        const bitmap = await createImageBitmap(new ImageData(pixels, result.width, result.height))
+        const geometry = { ...DEFAULT_GEOMETRY }
+        renderer.setImage(bitmap, geometry)
+        set({
+          geometry,
+          dims: { w: renderer.width, h: renderer.height },
+          past: [],
+          future: [],
+          upscale: { status: 'done', progress: 1, error: null, scale },
+        })
+        renderer.render(get().adjustments, false)
+        set({ histogram: renderer.getHistogram(get().adjustments) })
+        get().regenerateLookThumbs()
+      } catch (e) {
+        const msg = (e as Error)?.message || String(e)
+        set({
+          upscale: {
+            status: msg === 'cancelled' ? 'idle' : 'error',
+            progress: 0,
+            error: msg === 'cancelled' ? null : msg,
+            scale,
+          },
+        })
+      }
+    },
+
+    cancelUpscale: () => {
+      cancelUpscale()
+      set({ upscale: { ...get().upscale, status: 'idle', progress: 0 } })
     },
 
     resetAll: () => {

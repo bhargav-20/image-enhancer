@@ -10,9 +10,14 @@ A fast, Canva-style, **100% client-side** image editor built on a custom **WebGL
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # http://localhost:5173  (also fetches the AI model)
 npm run build    # static bundle in dist/
 ```
+
+> The Real-ESRGAN model (~5 MB) is downloaded into `public/models/` by
+> `scripts/fetch-model.mjs` (run automatically by `dev`/`build`, or via
+> `npm run fetch:model`). It's gitignored, so it never lands in the repo but is
+> bundled into the deploy. Override the model at runtime with `?upscaleModel=<url>`.
 
 ## Deep-linking (redirect from any app)
 
@@ -51,6 +56,7 @@ URL theme/brand values override the user's saved preferences for that session an
 ## Features
 
 - **Real-time GPU adjustments** — exposure, brightness, contrast, highlights, shadows, whites, blacks, gamma, temperature, tint, vibrance, saturation, hue, clarity, sharpness, vignette, film grain.
+- **AI Enhance** — client-side **Real-ESRGAN** super-resolution (2× / 4×) that reconstructs detail and removes noise/compression artefacts. Runs in a Web Worker via ONNX Runtime Web (WebGPU, WASM fallback), tiled to stay within GPU limits; the upscaled image feeds back into the live editing pipeline so your adjustments still apply. The ~5 MB model is fetched on first use.
 - **Scene Optimiser** (the "better than Canva" bit) — pick the photo type and Lumen analyses the histogram to auto-set exposure / contrast / black & white points / gray-world white balance, then layers a scene-specific recipe. See below.
 - **One-click filters** with live per-filter thumbnails (Vivid, Noir, Warm, Cool, Faded, Film, Cinematic, Sunset…).
 - **Live RGB histogram** that updates as you edit.
