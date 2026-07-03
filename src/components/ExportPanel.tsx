@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Download, Copy, Check } from 'lucide-react'
+import { Download, Copy, Check, Send } from 'lucide-react'
 import { useEditor } from '@/store/editorStore'
+import { isEmbedded, postToHost, blobToDataURL } from '@/lib/embedBridge'
 
 type Fmt = 'image/png' | 'image/jpeg' | 'image/webp'
 
@@ -66,6 +67,22 @@ export function ExportPanel() {
       setTimeout(() => setCopied(false), 1600)
     } catch {
       /* clipboard may be blocked */
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const embedded = isEmbedded()
+  const [sent, setSent] = useState(false)
+  const sendToHost = async () => {
+    setBusy(true)
+    try {
+      const blob = await doExport()
+      if (!blob) return
+      const dataUrl = await blobToDataURL(blob)
+      postToHost({ type: 'export', format: fmt, name: `${baseName}-edited.${ext}`, dataUrl })
+      setSent(true)
+      setTimeout(() => setSent(false), 1600)
     } finally {
       setBusy(false)
     }
@@ -138,10 +155,24 @@ export function ExportPanel() {
       </div>
 
       <div className="flex flex-col gap-2">
+        {embedded && (
+          <button
+            onClick={sendToHost}
+            disabled={busy}
+            className="flex items-center justify-center gap-2 rounded-lg bg-accent py-2.5 text-sm font-semibold text-accent-fg transition hover:opacity-90 disabled:opacity-50"
+          >
+            {sent ? <Check size={16} /> : <Send size={16} />}
+            {sent ? 'Sent to app' : 'Use image'}
+          </button>
+        )}
         <button
           onClick={download}
           disabled={busy}
-          className="flex items-center justify-center gap-2 rounded-lg bg-accent py-2.5 text-sm font-semibold text-accent-fg transition hover:opacity-90 disabled:opacity-50"
+          className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition hover:opacity-90 disabled:opacity-50 ${
+            embedded
+              ? 'border border-border text-text hover:border-muted'
+              : 'bg-accent text-accent-fg'
+          }`}
         >
           <Download size={16} /> {busy ? 'Rendering…' : 'Download'}
         </button>

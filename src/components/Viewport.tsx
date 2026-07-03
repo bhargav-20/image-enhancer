@@ -3,6 +3,7 @@ import { Columns2, ImageIcon, MoveHorizontal } from 'lucide-react'
 import { useEditor } from '@/store/editorStore'
 import { loadFromFile } from '@/lib/imageLoad'
 import { ImportMenu } from './ImportMenu'
+import { CanvasToolbar } from './CanvasToolbar'
 
 export function Viewport() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -22,6 +23,7 @@ export function Viewport() {
   const loadImage = useEditor((s) => s.loadImage)
   const setLoading = useEditor((s) => s.setLoading)
   const setError = useEditor((s) => s.setError)
+  const whitelabel = useEditor((s) => s.whitelabel)
   const [dragOver, setDragOver] = useState(false)
 
   useEffect(() => {
@@ -161,6 +163,9 @@ export function Viewport() {
           Original
         </div>
       )}
+
+      {/* Floating actions when the header is hidden (white-label / embedded) */}
+      {hasImage && whitelabel && <CanvasToolbar />}
 
       {/* Bottom controls */}
       {hasImage && (

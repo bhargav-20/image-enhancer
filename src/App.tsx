@@ -11,6 +11,7 @@ import {
   imageUrlFromParams,
   sceneFromParams,
 } from './lib/imageLoad'
+import { postToHost } from './lib/embedBridge'
 
 export default function App() {
   const loadImage = useEditor((s) => s.loadImage)
@@ -20,6 +21,12 @@ export default function App() {
   const undo = useEditor((s) => s.undo)
   const redo = useEditor((s) => s.redo)
   const setShowOriginal = useEditor((s) => s.setShowOriginal)
+  const whitelabel = useEditor((s) => s.whitelabel)
+
+  // Let a host app know the editor is ready to receive/return images.
+  useEffect(() => {
+    postToHost({ type: 'ready' })
+  }, [])
 
   // Deep-link: ?image=… (&scene=…)
   useEffect(() => {
@@ -87,7 +94,7 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar />
+      {!whitelabel && <TopBar />}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <Viewport />
         <Sidebar />
